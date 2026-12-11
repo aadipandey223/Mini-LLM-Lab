@@ -1,0 +1,6 @@
+{
+  "name": "Windows 12 Concept",
+  "description": "Interactive Fluent Design 3.0 desktop concept featuring floating modularity, Mica 2.0 glass surfaces, Snap 3.0 multitasking, File Explorer 12, and ambient Copilot controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
