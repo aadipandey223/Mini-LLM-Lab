@@ -66,7 +66,8 @@ export const PYTHON_CORPUS_PRESETS: { id: string; title: string; code: string }[
 ];
 
 /** Represent whitespace clearly so learners see indentation & newline merges in Python code */
-export function displayToken(tok: string): string {
+export function displayToken(tok: string | undefined | null): string {
+  if (typeof tok !== 'string') return '';
   return tok.replace(/ /g, '·').replace(/\n/g, '↵').replace(/\t/g, '→');
 }
 

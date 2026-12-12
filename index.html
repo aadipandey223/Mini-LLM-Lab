@@ -3,18 +3,59 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Mini-LLM Lab — 15M Pure PyTorch Transformer & Alignment Pipeline</title>
+    <title>Mini-LLM Lab — 15M Pure PyTorch Transformer &amp; Alignment Pipeline</title>
     <meta
       name="description"
-      content="Interactive scientific lab and pure PyTorch workbench for building a 15M-parameter decoder-only Transformer on Python functions with BPE, RoPE, GQA, KV-cache, SFT, and DPO."
+      content="Interactive engineering workbook and pure PyTorch codebase for building a 15M-parameter decoder-only Transformer on Python functions with BPE, RoPE, GQA, KV-cache, SFT, and DPO."
     />
-    <meta property="og:title" content="Mini-LLM Lab — 15M Pure PyTorch Transformer & Alignment Pipeline" />
+    <meta name="theme-color" content="#DCD6C8" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+
+    <!-- OpenGraph / Social Share Metadata -->
+    <meta property="og:site_name" content="Mini-LLM Lab" />
+    <meta property="og:title" content="Mini-LLM Lab — 15M Pure PyTorch Transformer &amp; Alignment Pipeline" />
     <meta
       property="og:description"
-      content="Interactive scientific lab and pure PyTorch workbench for building a 15M-parameter decoder-only Transformer on Python functions with BPE, RoPE, GQA, KV-cache, SFT, and DPO."
+      content="Step through BPE tokenization, RoPE, Grouped-Query Attention, KV-cache math, SFT prompt masking, and DPO alignment—then run the pure PyTorch pipeline locally."
     />
     <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Mini-LLM Lab — 15M Pure PyTorch Transformer &amp; Alignment Pipeline" />
+    <meta
+      name="twitter:description"
+      content="Interactive 15M Transformer workbench and pure PyTorch codebase with BPE, RoPE, GQA, KV-cache, SFT, and DPO."
+    />
+
+    <!-- Structured Data (Schema.org) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Mini-LLM Lab",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Web",
+        "description": "Interactive engineering workbook and pure PyTorch codebase for building a 15M-parameter decoder-only Transformer with BPE, RoPE, GQA, KV-cache, SFT, and DPO.",
+        "isAccessibleForFree": true,
+        "programmingLanguage": ["Python", "TypeScript"]
+      }
+    </script>
+
+    <!-- Flash-free Theme Hydration (Defaults to Warm Paper; honors saved Soft Dusk preference) -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('mini_llm_lab_theme_v1');
+          if (saved === 'dusk') {
+            document.documentElement.classList.add('dark');
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', '#17191C');
+          }
+        } catch (e) {}
+      })();
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -22,7 +63,7 @@
       rel="stylesheet"
     />
   </head>
-  <body class="bg-[#F8FAFC] text-[#0F172A] antialiased">
+  <body class="antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

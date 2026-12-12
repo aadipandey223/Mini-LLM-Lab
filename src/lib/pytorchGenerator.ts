@@ -1,9 +1,10 @@
 import { computeKvCacheMetrics, computeParameterBreakdown, ModelConfig } from './llmMath';
+import { generateSyncedReadmeMarkdown } from './mermaidDiagrams';
 
 export interface PyTorchFileSpec {
   filename: string;
   title: string;
-  stage: 'Architecture' | 'Tokenizer' | 'Pretrain' | 'SFT' | 'DPO' | 'Inference';
+  stage: 'Architecture' | 'Tokenizer' | 'Pretrain' | 'SFT' | 'DPO' | 'Inference' | 'Docs';
   summary: string;
   code: string;
 }
@@ -574,10 +575,17 @@ if __name__ == "__main__":
       summary: 'Side-by-side timing harness proving incremental KV-cache decoding speedups.',
       code: generatePy,
     },
+    {
+      filename: 'README.md',
+      title: 'GitHub README with Live Mermaid Diagrams',
+      stage: 'Docs',
+      summary: 'GitHub-ready documentation with 4 Mermaid diagrams synced to your active model config.',
+      code: generateSyncedReadmeMarkdown(cfg),
+    },
   ];
 }
 
-/** Builds a clean self-unpacking Python setup script that writes all 7 modules locally */
+/** Builds a clean self-unpacking Python setup script that writes all 7 PyTorch modules + README.md locally */
 export function buildDownloadableRepoBundle(cfg: ModelConfig): string {
   const files = generatePyTorchProject(cfg);
   const fileDictEntries = files
@@ -587,7 +595,7 @@ export function buildDownloadableRepoBundle(cfg: ModelConfig): string {
   return `#!/usr/bin/env python3
 """Self-unpacking Pure PyTorch Mini-LLM + Alignment Pipeline Repository.
 Run: python unpack_mini_llm_repo.py
-Creates ./mini_llm_repo/ with all 7 pure PyTorch modules configured for ${cfg.presetName}.
+Creates ./mini_llm_repo/ with all 7 pure PyTorch modules + Mermaid README.md configured for ${cfg.presetName}.
 """
 from pathlib import Path
 

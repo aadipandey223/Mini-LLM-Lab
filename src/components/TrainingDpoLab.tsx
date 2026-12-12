@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { computeDpoMath, ModelConfig } from '../lib/llmMath';
+import { TrainingStageSkeleton, useComputeSkeleton } from './LabSkeletons';
 
 interface TrainingDpoLabProps {
   config: ModelConfig;
@@ -139,6 +140,13 @@ const DPO_PAIRS = [
 
 export const TrainingDpoLab: React.FC<TrainingDpoLabProps> = ({ config, onNextStep }) => {
   const [stage, setStage] = useState<StageId>('pretrain');
+  const { isComputing, triggerCompute } = useComputeSkeleton(240);
+
+  const handleSelectStage = (id: StageId) => {
+    if (id === stage) return;
+    setStage(id);
+    triggerCompute(210);
+  };
 
   // Stage 1: Pretraining Controls
   const [microBatch, setMicroBatch] = useState(8);
@@ -248,18 +256,18 @@ export const TrainingDpoLab: React.FC<TrainingDpoLabProps> = ({ config, onNextSt
     <div className="space-y-6 pb-4">
       {/* CALM HEADER */}
       <div className="space-y-1">
-        <div className="text-xs font-medium text-blue-700">Step 03 · Post-Training &amp; Alignment</div>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-950">
+        <div className="text-xs font-medium text-lab-accent-ink">Step 03 · Post-Training &amp; Alignment</div>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-lab-ink">
           Pretraining, SFT &amp; DPO Alignment
         </h1>
-        <p className="text-sm text-slate-600 max-w-2xl">
+        <p className="text-sm text-lab-ink-secondary max-w-2xl">
           Follow the 3-stage recipe that turns a raw next-token predictor into a helpful Python coding
           assistant without training a separate reward model.
         </p>
       </div>
 
       {/* CLEAN 3-STAGE SEGMENTED SWITCHER */}
-      <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl w-full sm:w-fit overflow-x-auto no-scrollbar">
+      <div className="flex items-center gap-1 p-1 bg-lab-track rounded-xl w-full sm:w-fit overflow-x-auto no-scrollbar">
         {(
           [
             ['pretrain', '1. Pretraining'],
@@ -270,11 +278,11 @@ export const TrainingDpoLab: React.FC<TrainingDpoLabProps> = ({ config, onNextSt
           <button
             key={id}
             type="button"
-            onClick={() => setStage(id)}
+            onClick={() => handleSelectStage(id)}
             className={`min-h-[40px] flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-colors cursor-pointer ${
               stage === id
-                ? 'bg-white text-slate-950 font-semibold shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-lab-surface text-lab-ink font-semibold shadow-xs'
+                : 'text-lab-ink-secondary hover:text-lab-ink'
             }`}
           >
             {label}
@@ -282,27 +290,27 @@ export const TrainingDpoLab: React.FC<TrainingDpoLabProps> = ({ config, onNextSt
         ))}
       </div>
 
-      {/* ================================================================
-          STAGE 1: PRETRAINING + GRADIENT ACCUMULATION
-          ================================================================ */}
-      {stage === 'pretrain' && (
-        <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-7 space-y-6">
+      {isComputing && <TrainingStageSkeleton variant={stage} />}
+
+      {/* STAGE 1: PRETRAINING + GRADIENT ACCUMULATION */}
+      {!isComputing && stage === 'pretrain' && (
+        <section className="lab-content-reveal bg-lab-surface border border-lab-border rounded-xl p-5 sm:p-7 space-y-6">
           <div className="space-y-1 max-w-2xl">
-            <h2 className="text-lg font-semibold text-slate-950">
+            <h2 className="text-lg font-semibold text-lab-ink">
               Pretraining Loss, Perplexity &amp; Gradient Accumulation
             </h2>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              <strong>Why it matters:</strong> On a single GPU, accumulating{' '}
-              <span className="font-mono text-slate-900">{accumSteps}</span> scaled micro-batches of size{' '}
-              <span className="font-mono text-slate-900">{microBatch}</span> gives the exact same stable
-              gradient as a batch of <span className="font-mono text-slate-900">{effectiveBatch}</span>{' '}
+            <p className="text-sm text-lab-ink-secondary leading-relaxed">
+              <strong className="text-lab-ink">Why it matters:</strong> On a single GPU, accumulating{' '}
+              <span className="font-mono text-lab-ink">{accumSteps}</span> scaled micro-batches of size{' '}
+              <span className="font-mono text-lab-ink">{microBatch}</span> gives the exact same stable
+              gradient as a batch of <span className="font-mono text-lab-ink">{effectiveBatch}</span>{' '}
               sequences ({tokensPerStep.toLocaleString()} tokens/step).
             </p>
           </div>
 
           {/* Dominant Interactive Loss Curve */}
           <div className="space-y-3">
-            <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3 sm:p-4">
+            <div className="rounded-xl border border-lab-border/80 bg-lab-panel/50 p-3 sm:p-4">
               <svg
                 viewBox={`0 0 ${svgW} ${svgH}`}
                 className="w-full h-auto cursor-crosshair touch-none"
@@ -320,14 +328,15 @@ export const TrainingDpoLab: React.FC<TrainingDpoLabProps> = ({ config, onNextSt
                       y1={ly(tick)}
                       x2={svgW - pR}
                       y2={ly(tick)}
-                      stroke="#E2E8F0"
+                      stroke="var(--lab-svg-grid)"
                       strokeWidth="1"
                     />
                     <text
                       x={pL - 8}
                       y={ly(tick) + 3}
                       textAnchor="end"
-                      className="font-mono text-[10px] fill-slate-500"
+                      fill="var(--lab-ink-muted)"
+                      className="font-mono text-[10px]"
                     >
                       {tick.toFixed(1)}
                     </text>
@@ -339,16 +348,27 @@ export const TrainingDpoLab: React.FC<TrainingDpoLabProps> = ({ config, onNextSt
                   y1={pT}
                   x2={lx(activePt.step)}
                   y2={svgH - pB}
-                  stroke="#94A3B8"
+                  stroke="var(--lab-svg-axis)"
                   strokeDasharray="3 3"
                   strokeWidth="1.2"
                 />
 
-                <path d={trainPath} fill="none" stroke="#2563EB" strokeWidth="2.4" />
-                <path d={valPath} fill="none" stroke="#059669" strokeWidth="2.2" strokeDasharray="5 3" />
+                <path d={trainPath} fill="none" stroke="var(--lab-accent-ink)" strokeWidth="2.4" />
+                <path
+                  d={valPath}
+                  fill="none"
+                  stroke="var(--lab-ok)"
+                  strokeWidth="2.2"
+                  strokeDasharray="5 3"
+                />
 
-                <circle cx={lx(activePt.step)} cy={ly(activePt.trainLoss)} r="4.5" fill="#2563EB" />
-                <circle cx={lx(activePt.step)} cy={ly(activePt.valLoss)} r="4.5" fill="#059669" />
+                <circle
+                  cx={lx(activePt.step)}
+                  cy={ly(activePt.trainLoss)}
+                  r="4.5"
+                  fill="var(--lab-accent-ink)"
+                />
+                <circle cx={lx(activePt.step)} cy={ly(activePt.valLoss)} r="4.5" fill="var(--lab-ok)" />
 
                 {[0, 500, 1000, 1500, 2000].map((s) => (
                   <text
@@ -356,31 +376,32 @@ export const TrainingDpoLab: React.FC<TrainingDpoLabProps> = ({ config, onNextSt
                     x={lx(s)}
                     y={svgH - 8}
                     textAnchor="middle"
-                    className="font-mono text-[10px] fill-slate-500"
+                    fill="var(--lab-ink-muted)"
+                    className="font-mono text-[10px]"
                   >
                     {s}
                   </text>
                 ))}
               </svg>
               <div className="flex flex-wrap items-center justify-center gap-6 text-xs mt-1">
-                <span className="inline-flex items-center gap-2 text-blue-700 font-medium">
-                  <span className="w-5 h-0.5 bg-blue-600 inline-block" />
+                <span className="inline-flex items-center gap-2 text-lab-accent-ink font-medium">
+                  <span className="w-5 h-0.5 bg-lab-accent-ink inline-block" />
                   Training Loss
                 </span>
-                <span className="inline-flex items-center gap-2 text-emerald-700 font-medium">
-                  <span className="w-5 h-0.5 bg-emerald-600 inline-block" />
+                <span className="inline-flex items-center gap-2 text-lab-ok font-medium">
+                  <span className="w-5 h-0.5 bg-lab-ok inline-block" />
                   Validation Loss (Perplexity = exp(L))
                 </span>
               </div>
             </div>
 
-            {/* Step Scrub Slider for Easy Mobile Inspection */}
+            {/* Step Scrub Slider */}
             <div>
               <div className="flex justify-between text-xs">
-                <label htmlFor="pretrain-step" className="font-medium text-slate-600">
+                <label htmlFor="pretrain-step" className="font-medium text-lab-ink-secondary">
                   Inspect Training Checkpoint
                 </label>
-                <span className="font-mono font-semibold text-slate-900 tabular-nums">
+                <span className="font-mono font-semibold text-lab-ink tabular-nums">
                   Step {activePt.step} / 2000
                 </span>
               </div>
@@ -396,28 +417,28 @@ export const TrainingDpoLab: React.FC<TrainingDpoLabProps> = ({ config, onNextSt
             </div>
 
             {/* Unboxed Live Metrics Row */}
-            <div className="pt-3 border-t border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-4 font-mono tabular-nums">
+            <div className="pt-3 border-t border-lab-border grid grid-cols-2 sm:grid-cols-4 gap-4 font-mono tabular-nums">
               <div>
-                <div className="text-xs font-sans text-slate-500">Train Loss</div>
-                <div className="text-lg font-semibold text-blue-700 mt-0.5">
+                <div className="text-xs font-sans text-lab-ink-muted">Train Loss</div>
+                <div className="text-lg font-semibold text-lab-accent-ink mt-0.5">
                   {activePt.trainLoss.toFixed(3)}
                 </div>
               </div>
               <div>
-                <div className="text-xs font-sans text-slate-500">Validation Loss</div>
-                <div className="text-lg font-semibold text-emerald-700 mt-0.5">
+                <div className="text-xs font-sans text-lab-ink-muted">Validation Loss</div>
+                <div className="text-lg font-semibold text-lab-ok mt-0.5">
                   {activePt.valLoss.toFixed(3)}
                 </div>
               </div>
               <div>
-                <div className="text-xs font-sans text-slate-500">Val Perplexity</div>
-                <div className="text-lg font-semibold text-slate-950 mt-0.5">
+                <div className="text-xs font-sans text-lab-ink-muted">Val Perplexity</div>
+                <div className="text-lg font-semibold text-lab-ink mt-0.5">
                   {activePt.ppl.toFixed(2)}
                 </div>
               </div>
               <div>
-                <div className="text-xs font-sans text-slate-500">Cosine LR</div>
-                <div className="text-lg font-semibold text-slate-950 mt-0.5">
+                <div className="text-xs font-sans text-lab-ink-muted">Cosine LR</div>
+                <div className="text-lg font-semibold text-lab-ink mt-0.5">
                   {activePt.lr.toExponential(1)}
                 </div>
               </div>
@@ -425,13 +446,15 @@ export const TrainingDpoLab: React.FC<TrainingDpoLabProps> = ({ config, onNextSt
           </div>
 
           {/* Clean 2-Column Training Controls */}
-          <div className="pt-5 border-t border-slate-200 grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="pt-5 border-t border-lab-border grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
               <div className="flex justify-between text-xs sm:text-sm">
-                <label htmlFor="micro-batch" className="font-medium text-slate-700">
+                <label htmlFor="micro-batch" className="font-medium text-lab-ink-secondary">
                   Micro-Batch Size
                 </label>
-                <span className="font-mono font-semibold tabular-nums">{microBatch} seqs</span>
+                <span className="font-mono font-semibold text-lab-ink tabular-nums">
+                  {microBatch} seqs
+                </span>
               </div>
               <input
                 id="micro-batch"
@@ -447,10 +470,10 @@ export const TrainingDpoLab: React.FC<TrainingDpoLabProps> = ({ config, onNextSt
 
             <div>
               <div className="flex justify-between text-xs sm:text-sm">
-                <label htmlFor="accum-steps" className="font-medium text-slate-700">
+                <label htmlFor="accum-steps" className="font-medium text-lab-ink-secondary">
                   Gradient Accumulation Steps
                 </label>
-                <span className="font-mono font-semibold tabular-nums">
+                <span className="font-mono font-semibold text-lab-ink tabular-nums">
                   {accumSteps}× (loss ÷ {accumSteps})
                 </span>
               </div>
@@ -468,19 +491,24 @@ export const TrainingDpoLab: React.FC<TrainingDpoLabProps> = ({ config, onNextSt
 
             <div>
               <div className="flex justify-between text-xs sm:text-sm mb-2">
-                <span className="font-medium text-slate-700">Peak Learning Rate</span>
-                <span className="font-mono font-semibold tabular-nums">{peakLr.toExponential(1)}</span>
+                <span className="font-medium text-lab-ink-secondary">Peak Learning Rate</span>
+                <span className="font-mono font-semibold text-lab-ink tabular-nums">
+                  {peakLr.toExponential(1)}
+                </span>
               </div>
               <div className="grid grid-cols-3 gap-2">
                 {[3e-4, 6e-4, 1.2e-3].map((lr) => (
                   <button
                     key={lr}
                     type="button"
-                    onClick={() => setPeakLr(lr)}
+                    onClick={() => {
+                      setPeakLr(lr);
+                      triggerCompute(200);
+                    }}
                     className={`min-h-[40px] rounded-lg border font-mono text-xs cursor-pointer transition-colors ${
                       peakLr === lr
-                        ? 'bg-blue-600 text-white border-blue-600'
-                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                        ? 'bg-lab-accent text-[#F2EEE4] border-lab-accent'
+                        : 'bg-lab-surface text-lab-ink-secondary border-lab-border hover:bg-lab-panel'
                     }`}
                   >
                     {lr.toExponential(1)}
@@ -491,10 +519,12 @@ export const TrainingDpoLab: React.FC<TrainingDpoLabProps> = ({ config, onNextSt
 
             <div>
               <div className="flex justify-between text-xs sm:text-sm">
-                <label htmlFor="warmup" className="font-medium text-slate-700">
+                <label htmlFor="warmup" className="font-medium text-lab-ink-secondary">
                   Linear Warmup Steps
                 </label>
-                <span className="font-mono font-semibold tabular-nums">{warmupSteps} steps</span>
+                <span className="font-mono font-semibold text-lab-ink tabular-nums">
+                  {warmupSteps} steps
+                </span>
               </div>
               <input
                 id="warmup"
@@ -511,30 +541,29 @@ export const TrainingDpoLab: React.FC<TrainingDpoLabProps> = ({ config, onNextSt
         </section>
       )}
 
-      {/* ================================================================
-          STAGE 2: SFT PROMPT LOSS MASKING (-100)
-          ================================================================ */}
-      {stage === 'sft' && (
-        <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-7 space-y-6">
+      {/* STAGE 2: SFT PROMPT LOSS MASKING (-100) */}
+      {!isComputing && stage === 'sft' && (
+        <section className="lab-content-reveal bg-lab-surface border border-lab-border rounded-xl p-5 sm:p-7 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
             <div className="space-y-1 max-w-2xl">
-              <h2 className="text-lg font-semibold text-slate-950">
+              <h2 className="text-lg font-semibold text-lab-ink">
                 Supervised Fine-Tuning: Prompt Loss Masking (-100)
               </h2>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                <strong>Why it matters:</strong> During instruction tuning, we set docstring prompt labels
-                to <code className="font-mono text-slate-900">-100</code> so PyTorch ignores them in the
-                loss and trains the 15M model exclusively to write clean Python function bodies.
+              <p className="text-sm text-lab-ink-secondary leading-relaxed">
+                <strong className="text-lab-ink">Why it matters:</strong> During instruction tuning, we set
+                docstring prompt labels to <code className="font-mono text-lab-ink">-100</code> so PyTorch
+                ignores them in the loss and trains the 15M model exclusively to write clean Python function
+                bodies.
               </p>
             </div>
 
             <button
               type="button"
               onClick={() => setMaskPromptLoss((m) => !m)}
-              className={`min-h-[44px] px-4 py-2 rounded-lg text-xs sm:text-sm font-medium cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
+              className={`min-h-[44px] px-4 py-2 rounded-lg text-xs sm:text-sm font-medium cursor-pointer transition-colors whitespace-nowrap shrink-0 border ${
                 maskPromptLoss
-                  ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                  : 'bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300'
+                  ? 'bg-lab-ok text-[#F2EEE4] border-lab-ok'
+                  : 'bg-lab-warn-soft text-lab-warn border-lab-warn-border'
               }`}
             >
               {maskPromptLoss ? 'Masking Enabled (Recommended)' : 'Masking Disabled (Leaky Loss)'}
@@ -548,11 +577,14 @@ export const TrainingDpoLab: React.FC<TrainingDpoLabProps> = ({ config, onNextSt
                 <button
                   key={ex.id}
                   type="button"
-                  onClick={() => setSftExampleIdx(idx)}
+                  onClick={() => {
+                    setSftExampleIdx(idx);
+                    triggerCompute(190);
+                  }}
                   className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-medium border cursor-pointer transition-colors ${
                     sftExampleIdx === idx
-                      ? 'bg-blue-50 border-blue-400 text-blue-900'
-                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                      ? 'bg-lab-accent-soft border-lab-accent-border text-lab-accent-ink font-semibold'
+                      : 'bg-lab-surface border-lab-border text-lab-ink-secondary hover:bg-lab-panel'
                   }`}
                 >
                   {ex.title}
@@ -561,15 +593,15 @@ export const TrainingDpoLab: React.FC<TrainingDpoLabProps> = ({ config, onNextSt
             </div>
 
             <div className="flex flex-wrap items-center gap-4 text-xs font-mono">
-              <span className="text-slate-500">
+              <span className="text-lab-ink-muted">
                 {maskPromptLoss ? '■ Ignored (-100)' : '■ Leaky Prompt Loss'}
               </span>
-              <span className="text-emerald-700 font-medium">■ Active Code Gradient</span>
+              <span className="text-lab-ok font-medium">■ Active Code Gradient</span>
             </div>
           </div>
 
           {/* Clean Token Mask Inspector */}
-          <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-4 sm:p-5 flex flex-wrap gap-1.5 font-mono text-xs leading-relaxed">
+          <div className="rounded-xl border border-lab-border/80 bg-lab-panel/60 p-4 sm:p-5 flex flex-wrap gap-1.5 font-mono text-xs leading-relaxed">
             {sftEx.promptTokens.map((tok, i) => (
               <span
                 key={`p-${i}`}
@@ -580,8 +612,8 @@ export const TrainingDpoLab: React.FC<TrainingDpoLabProps> = ({ config, onNextSt
                 }
                 className={`px-2 py-1 rounded-[5px] border ${
                   maskPromptLoss
-                    ? 'bg-slate-100 border-slate-200 text-slate-400 line-through decoration-slate-300'
-                    : 'bg-amber-50 border-amber-300 text-amber-900'
+                    ? 'bg-lab-track border-lab-border text-lab-ink-muted/70 line-through'
+                    : 'bg-lab-warn-soft border-lab-warn-border text-lab-warn'
                 }`}
               >
                 {tok.replace(/\n/g, '↵')}
@@ -591,56 +623,57 @@ export const TrainingDpoLab: React.FC<TrainingDpoLabProps> = ({ config, onNextSt
               <span
                 key={`t-${i}`}
                 title="Target completion token: contributes to cross-entropy gradient"
-                className="px-2 py-1 rounded-[5px] border bg-emerald-50 border-emerald-300 text-emerald-900 font-medium"
+                className="px-2 py-1 rounded-[5px] border bg-lab-ok-soft border-lab-ok-border text-lab-ok font-medium"
               >
                 {tok.replace(/\n/g, '↵')}
               </span>
             ))}
           </div>
 
-          <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <p className="text-xs sm:text-sm text-slate-600 max-w-xl">
+          <div className="pt-4 border-t border-lab-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <p className="text-xs sm:text-sm text-lab-ink-secondary max-w-xl">
               {maskPromptLoss
                 ? `Active gradient tokens: ${sftEx.targetTokens.length} of ${
                     sftEx.promptTokens.length + sftEx.targetTokens.length
                   }. Zero capacity is wasted memorizing user docstrings.`
                 : 'Unmasked warning: gradients flow through the docstring prompt, diluting capacity for actual Python code.'}
             </p>
-            <code className="font-mono text-xs text-slate-800 bg-slate-100 px-3 py-2 rounded-lg overflow-x-auto">
+            <code className="font-mono text-xs text-lab-ink bg-lab-track px-3 py-2 rounded-lg overflow-x-auto">
               F.cross_entropy(logits.view(-1, V), labels.view(-1), ignore_index=-100)
             </code>
           </div>
         </section>
       )}
 
-      {/* ================================================================
-          STAGE 3: DIRECT PREFERENCE OPTIMIZATION (DPO)
-          ================================================================ */}
-      {stage === 'dpo' && (
-        <div className="space-y-6">
-          <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-7 space-y-6">
+      {/* STAGE 3: DIRECT PREFERENCE OPTIMIZATION (DPO) */}
+      {!isComputing && stage === 'dpo' && (
+        <div className="lab-content-reveal space-y-6">
+          <section className="bg-lab-surface border border-lab-border rounded-xl p-5 sm:p-7 space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
               <div className="space-y-1 max-w-2xl">
-                <h2 className="text-lg font-semibold text-slate-950">
+                <h2 className="text-lg font-semibold text-lab-ink">
                   Direct Preference Optimization (DPO)
                 </h2>
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  <strong>Why it matters:</strong> DPO aligns the model directly on (Chosen, Rejected)
-                  Python pairs using only the policy and a frozen SFT reference—no separate reward model or
-                  unstable PPO loop required.
+                <p className="text-sm text-lab-ink-secondary leading-relaxed">
+                  <strong className="text-lab-ink">Why it matters:</strong> DPO aligns the model directly
+                  on (Chosen, Rejected) Python pairs using only the policy and a frozen SFT reference—no
+                  separate reward model or unstable PPO loop required.
                 </p>
               </div>
 
-              <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg shrink-0">
+              <div className="flex items-center gap-1 p-1 bg-lab-track rounded-lg shrink-0">
                 {DPO_PAIRS.map((p, idx) => (
                   <button
                     key={p.id}
                     type="button"
-                    onClick={() => setDpoPairIdx(idx)}
+                    onClick={() => {
+                      setDpoPairIdx(idx);
+                      triggerCompute(190);
+                    }}
                     className={`min-h-[36px] px-3 rounded-md font-mono text-xs cursor-pointer transition-colors ${
                       dpoPairIdx === idx
-                        ? 'bg-white text-slate-950 font-semibold shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-lab-surface text-lab-ink font-semibold shadow-xs'
+                        : 'text-lab-ink-secondary hover:text-lab-ink'
                     }`}
                   >
                     {p.label}
@@ -651,50 +684,52 @@ export const TrainingDpoLab: React.FC<TrainingDpoLabProps> = ({ config, onNextSt
 
             {/* Prompt + Chosen vs Rejected Side-by-Side */}
             <div className="space-y-4">
-              <pre className="font-mono text-xs text-slate-700 bg-slate-50 border border-slate-200/80 rounded-lg p-3.5 overflow-x-auto">
+              <pre className="font-mono text-xs text-lab-ink-secondary bg-lab-panel border border-lab-border/80 rounded-lg p-3.5 overflow-x-auto">
                 {dpoPair.prompt}
               </pre>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="border border-emerald-200 bg-emerald-50/35 rounded-xl p-4 space-y-2.5">
-                  <div className="flex items-center justify-between text-xs font-semibold text-emerald-800">
+                <div className="border border-lab-ok-border bg-lab-ok-soft/55 rounded-xl p-4 space-y-2.5">
+                  <div className="flex items-center justify-between text-xs font-semibold text-lab-ok">
                     <span>Chosen Completion (y_w)</span>
                     <span className="font-mono tabular-nums">
                       r = {dpo.implicitRewardChosen >= 0 ? '+' : ''}
                       {dpo.implicitRewardChosen.toFixed(2)}
                     </span>
                   </div>
-                  <pre className="font-mono text-xs text-slate-800 overflow-x-auto leading-relaxed">
+                  <pre className="font-mono text-xs text-lab-ink overflow-x-auto leading-relaxed">
                     {dpoPair.chosen}
                   </pre>
-                  <p className="text-xs text-emerald-900/80">{dpoPair.chosenWhy}</p>
+                  <p className="text-xs text-lab-ink-secondary">{dpoPair.chosenWhy}</p>
                 </div>
 
-                <div className="border border-red-200 bg-red-50/35 rounded-xl p-4 space-y-2.5">
-                  <div className="flex items-center justify-between text-xs font-semibold text-red-800">
+                <div className="border border-lab-err-border bg-lab-err-soft/55 rounded-xl p-4 space-y-2.5">
+                  <div className="flex items-center justify-between text-xs font-semibold text-lab-err">
                     <span>Rejected Completion (y_l)</span>
                     <span className="font-mono tabular-nums">
                       r = {dpo.implicitRewardRejected >= 0 ? '+' : ''}
                       {dpo.implicitRewardRejected.toFixed(2)}
                     </span>
                   </div>
-                  <pre className="font-mono text-xs text-slate-800 overflow-x-auto leading-relaxed">
+                  <pre className="font-mono text-xs text-lab-ink overflow-x-auto leading-relaxed">
                     {dpoPair.rejected}
                   </pre>
-                  <p className="text-xs text-red-900/80">{dpoPair.rejectedWhy}</p>
+                  <p className="text-xs text-lab-ink-secondary">{dpoPair.rejectedWhy}</p>
                 </div>
               </div>
             </div>
 
             {/* Interactive Sliders + Live Implicit Reward Math */}
-            <div className="pt-5 border-t border-slate-200 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div className="pt-5 border-t border-lab-border grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-7 space-y-4">
                 <div>
                   <div className="flex justify-between text-xs sm:text-sm">
-                    <label htmlFor="dpo-beta" className="font-medium text-slate-700">
+                    <label htmlFor="dpo-beta" className="font-medium text-lab-ink-secondary">
                       KL Penalty (β)
                     </label>
-                    <span className="font-mono font-semibold tabular-nums">{beta.toFixed(2)}</span>
+                    <span className="font-mono font-semibold text-lab-ink tabular-nums">
+                      {beta.toFixed(2)}
+                    </span>
                   </div>
                   <input
                     id="dpo-beta"
@@ -710,10 +745,10 @@ export const TrainingDpoLab: React.FC<TrainingDpoLabProps> = ({ config, onNextSt
 
                 <div>
                   <div className="flex justify-between text-xs sm:text-sm">
-                    <label htmlFor="pi-chosen" className="font-medium text-emerald-700">
+                    <label htmlFor="pi-chosen" className="font-medium text-lab-ok">
                       Policy log π_θ(y_w | x) — Chosen
                     </label>
-                    <span className="font-mono font-semibold tabular-nums">
+                    <span className="font-mono font-semibold text-lab-ink tabular-nums">
                       {piChosen.toFixed(1)} (ref {refChosen.toFixed(1)})
                     </span>
                   </div>
@@ -731,10 +766,10 @@ export const TrainingDpoLab: React.FC<TrainingDpoLabProps> = ({ config, onNextSt
 
                 <div>
                   <div className="flex justify-between text-xs sm:text-sm">
-                    <label htmlFor="pi-rejected" className="font-medium text-red-700">
+                    <label htmlFor="pi-rejected" className="font-medium text-lab-err">
                       Policy log π_θ(y_l | x) — Rejected
                     </label>
-                    <span className="font-mono font-semibold tabular-nums">
+                    <span className="font-mono font-semibold text-lab-ink tabular-nums">
                       {piRejected.toFixed(1)} (ref {refRejected.toFixed(1)})
                     </span>
                   </div>
@@ -751,35 +786,35 @@ export const TrainingDpoLab: React.FC<TrainingDpoLabProps> = ({ config, onNextSt
                 </div>
               </div>
 
-              <div className="lg:col-span-5 space-y-2.5 font-mono text-xs sm:text-sm tabular-nums lg:pl-6 lg:border-l border-slate-200">
+              <div className="lg:col-span-5 space-y-2.5 font-mono text-xs sm:text-sm tabular-nums lg:pl-6 lg:border-l border-lab-border">
                 <div className="flex justify-between">
-                  <span className="text-slate-600">Implicit Reward r(y_w)</span>
-                  <span className="text-emerald-700 font-semibold">
+                  <span className="text-lab-ink-secondary">Implicit Reward r(y_w)</span>
+                  <span className="text-lab-ok font-semibold">
                     {dpo.implicitRewardChosen >= 0 ? '+' : ''}
                     {dpo.implicitRewardChosen.toFixed(3)}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-600">Implicit Reward r(y_l)</span>
-                  <span className="text-red-700 font-semibold">
+                  <span className="text-lab-ink-secondary">Implicit Reward r(y_l)</span>
+                  <span className="text-lab-err font-semibold">
                     {dpo.implicitRewardRejected >= 0 ? '+' : ''}
                     {dpo.implicitRewardRejected.toFixed(3)}
                   </span>
                 </div>
-                <div className="flex justify-between pt-2 border-t border-slate-200 font-semibold">
-                  <span className="text-slate-950">Reward Margin Δr</span>
-                  <span className={dpo.rewardMargin > 0 ? 'text-emerald-700' : 'text-red-700'}>
+                <div className="flex justify-between pt-2 border-t border-lab-border font-semibold">
+                  <span className="text-lab-ink">Reward Margin Δr</span>
+                  <span className={dpo.rewardMargin > 0 ? 'text-lab-ok' : 'text-lab-err'}>
                     {dpo.rewardMargin >= 0 ? '+' : ''}
                     {dpo.rewardMargin.toFixed(3)}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-600">DPO Loss −log σ(Δr)</span>
-                  <span className="text-blue-700 font-semibold">{dpo.dpoLoss.toFixed(4)}</span>
+                  <span className="text-lab-ink-secondary">DPO Loss −log σ(Δr)</span>
+                  <span className="text-lab-accent-ink font-semibold">{dpo.dpoLoss.toFixed(4)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-600">Preference Prob P(y_w ≻ y_l)</span>
-                  <span className="text-slate-950 font-semibold">
+                  <span className="text-lab-ink-secondary">Preference Prob P(y_w ≻ y_l)</span>
+                  <span className="text-lab-ink font-semibold">
                     {(dpo.probChosenPreferred * 100).toFixed(1)}%
                   </span>
                 </div>
@@ -788,48 +823,50 @@ export const TrainingDpoLab: React.FC<TrainingDpoLabProps> = ({ config, onNextSt
           </section>
 
           {/* 3-Step Closed-Form Derivation + Trajectory */}
-          <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-7 space-y-5">
-            <h3 className="text-base font-semibold text-slate-950">
+          <section className="bg-lab-surface border border-lab-border rounded-xl p-5 sm:p-7 space-y-5">
+            <h3 className="text-base font-semibold text-lab-ink">
               Why DPO Eliminates the Reward Model (3-Step Proof)
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="space-y-1.5">
-                <div className="text-xs font-semibold text-slate-900">1. Optimal RLHF Policy</div>
-                <div className="font-mono text-xs text-slate-800">
+                <div className="text-xs font-semibold text-lab-ink">1. Optimal RLHF Policy</div>
+                <div className="font-mono text-xs text-lab-ink-secondary">
                   π*(y|x) = (1/Z(x)) · π_ref(y|x) · exp(r(x,y)/β)
                 </div>
-                <p className="text-xs text-slate-500 leading-relaxed">
+                <p className="text-xs text-lab-ink-muted leading-relaxed">
                   Solve the KL-constrained reward objective analytically with partition function Z(x).
                 </p>
               </div>
 
-              <div className="space-y-1.5 md:pl-6 md:border-l border-slate-200">
-                <div className="text-xs font-semibold text-slate-900">2. Invert for Reward r(x,y)</div>
-                <div className="font-mono text-xs text-slate-800">
+              <div className="space-y-1.5 md:pl-6 md:border-l border-lab-border">
+                <div className="text-xs font-semibold text-lab-ink">2. Invert for Reward r(x,y)</div>
+                <div className="font-mono text-xs text-lab-ink-secondary">
                   r(x,y) = β log[π*(y|x)/π_ref(y|x)] + β log Z(x)
                 </div>
-                <p className="text-xs text-slate-500 leading-relaxed">
+                <p className="text-xs text-lab-ink-muted leading-relaxed">
                   Express the latent reward directly using the policy-to-reference log-ratio.
                 </p>
               </div>
 
-              <div className="space-y-1.5 md:pl-6 md:border-l border-slate-200">
-                <div className="text-xs font-semibold text-slate-900">3. Z(x) Cancels Out</div>
-                <div className="font-mono text-xs text-blue-700 font-semibold">
+              <div className="space-y-1.5 md:pl-6 md:border-l border-lab-border">
+                <div className="text-xs font-semibold text-lab-ink">3. Z(x) Cancels Out</div>
+                <div className="font-mono text-xs text-lab-accent-ink font-semibold">
                   r(x, y_w) − r(x, y_l) → Z(x) disappears!
                 </div>
-                <p className="text-xs text-slate-500 leading-relaxed">
+                <p className="text-xs text-lab-ink-muted leading-relaxed">
                   Inside Bradley-Terry preferences, the intractable Z(x) cancels, leaving pure binary
                   cross-entropy on π_θ.
                 </p>
               </div>
             </div>
 
-            <div className="pt-4 border-t border-slate-200">
+            <div className="pt-4 border-t border-lab-border">
               <div className="flex flex-wrap justify-between gap-2 text-xs mb-2">
-                <span className="font-medium text-slate-700">Simulated DPO Trajectory (600 steps)</span>
-                <span className="font-mono text-slate-600 tabular-nums">
+                <span className="font-medium text-lab-ink-secondary">
+                  Simulated DPO Trajectory (600 steps)
+                </span>
+                <span className="font-mono text-lab-ink-muted tabular-nums">
                   Green: Reward Margin Δr ({dpo.rewardMargin.toFixed(2)}) · Blue Dashed: DPO Loss (
                   {dpo.dpoLoss.toFixed(3)})
                 </span>
@@ -840,7 +877,7 @@ export const TrainingDpoLab: React.FC<TrainingDpoLabProps> = ({ config, onNextSt
                   y1="65"
                   x2="584"
                   y2="65"
-                  stroke="#CBD5E1"
+                  stroke="var(--lab-svg-grid)"
                   strokeDasharray="3 3"
                   strokeWidth="1"
                 />
@@ -853,7 +890,7 @@ export const TrainingDpoLab: React.FC<TrainingDpoLabProps> = ({ config, onNextSt
                     })
                     .join(' ')}
                   fill="none"
-                  stroke="#059669"
+                  stroke="var(--lab-ok)"
                   strokeWidth="2.4"
                 />
                 <path
@@ -865,14 +902,20 @@ export const TrainingDpoLab: React.FC<TrainingDpoLabProps> = ({ config, onNextSt
                     })
                     .join(' ')}
                   fill="none"
-                  stroke="#2563EB"
+                  stroke="var(--lab-accent-ink)"
                   strokeWidth="2.2"
                   strokeDasharray="5 3"
                 />
-                <text x="32" y="126" className="font-mono text-[10px] fill-slate-500">
+                <text x="32" y="126" fill="var(--lab-ink-muted)" className="font-mono text-[10px]">
                   Step 0
                 </text>
-                <text x="584" y="126" textAnchor="end" className="font-mono text-[10px] fill-slate-500">
+                <text
+                  x="584"
+                  y="126"
+                  textAnchor="end"
+                  fill="var(--lab-ink-muted)"
+                  className="font-mono text-[10px]"
+                >
                   Step 600
                 </text>
               </svg>
@@ -886,7 +929,7 @@ export const TrainingDpoLab: React.FC<TrainingDpoLabProps> = ({ config, onNextSt
           <button
             type="button"
             onClick={onNextStep}
-            className="min-h-[44px] px-5 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer"
+            className="min-h-[44px] px-5 py-2.5 rounded-lg bg-lab-cta hover:bg-lab-cta-hover text-lab-cta-ink text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer"
           >
             <span>Next Step: PyTorch Code &amp; Interview Drills</span>
             <ArrowRight className="w-4 h-4" />

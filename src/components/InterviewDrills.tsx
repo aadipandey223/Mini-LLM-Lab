@@ -190,9 +190,9 @@ export const InterviewDrills: React.FC<InterviewDrillsProps> = ({ onProgressChan
     <div className="space-y-4">
       {/* Compact Mobile Question Selector Strip */}
       <div className="lg:hidden space-y-2.5">
-        <div className="flex items-center justify-between text-xs text-slate-600">
+        <div className="flex items-center justify-between text-xs text-lab-ink-secondary">
           <span>Whiteboard Progress</span>
-          <span className="font-mono font-semibold text-blue-700 tabular-nums">
+          <span className="font-mono font-semibold text-lab-accent-ink tabular-nums">
             {solvedCount} / {DRILLS.length} solved
           </span>
         </div>
@@ -207,14 +207,14 @@ export const InterviewDrills: React.FC<InterviewDrillsProps> = ({ onProgressChan
                 onClick={() => selectDrill(d.id)}
                 className={`min-h-[40px] px-3.5 py-2 rounded-lg border font-mono text-xs whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                   isActive
-                    ? 'bg-blue-600 text-white border-blue-600 font-semibold'
-                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                    ? 'bg-lab-accent text-[#F2EEE4] border-lab-accent font-semibold'
+                    : 'bg-lab-surface text-lab-ink-secondary border-lab-border hover:bg-lab-panel'
                 }`}
               >
                 <span>0{idx + 1}</span>
                 {isSolved && (
                   <CheckCircle2
-                    className={`w-3.5 h-3.5 ${isActive ? 'text-white' : 'text-emerald-600'}`}
+                    className={`w-3.5 h-3.5 ${isActive ? 'text-[#F2EEE4]' : 'text-lab-ok'}`}
                   />
                 )}
               </button>
@@ -225,27 +225,27 @@ export const InterviewDrills: React.FC<InterviewDrillsProps> = ({ onProgressChan
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Desktop Question Index */}
-        <aside className="hidden lg:block lg:col-span-4 bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+        <aside className="hidden lg:block lg:col-span-4 bg-lab-surface border border-lab-border rounded-xl p-5 space-y-4">
           <div className="flex items-baseline justify-between">
             <div>
-              <h2 className="text-base font-semibold text-slate-950">Whiteboard Drills</h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <h2 className="text-base font-semibold text-lab-ink">Whiteboard Drills</h2>
+              <p className="text-xs text-lab-ink-muted mt-0.5">
                 Core ML interview proofs on KV-cache math and DPO.
               </p>
             </div>
-            <span className="font-mono text-xs font-semibold text-blue-700 tabular-nums">
+            <span className="font-mono text-xs font-semibold text-lab-accent-ink tabular-nums">
               {solvedCount}/{DRILLS.length}
             </span>
           </div>
 
-          <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+          <div className="h-1.5 bg-lab-track rounded-full overflow-hidden">
             <div
-              className="h-full bg-emerald-600 rounded-full transition-all duration-200"
+              className="h-full bg-lab-ok rounded-full transition-all duration-200"
               style={{ width: `${(solvedCount / DRILLS.length) * 100}%` }}
             />
           </div>
 
-          <div className="divide-y divide-slate-100 border border-slate-200 rounded-lg overflow-hidden">
+          <div className="divide-y divide-lab-track border border-lab-border rounded-lg overflow-hidden">
             {DRILLS.map((d, idx) => {
               const isSolved = Boolean(solvedMap[d.id]);
               const isActive = d.id === activeDrill.id;
@@ -255,18 +255,20 @@ export const InterviewDrills: React.FC<InterviewDrillsProps> = ({ onProgressChan
                   type="button"
                   onClick={() => selectDrill(d.id)}
                   className={`w-full text-left px-3.5 py-3 flex items-center justify-between gap-2 transition-colors cursor-pointer ${
-                    isActive ? 'bg-blue-50 text-blue-950' : 'bg-white text-slate-700 hover:bg-slate-50'
+                    isActive
+                      ? 'bg-lab-accent-soft text-lab-ink'
+                      : 'bg-lab-surface text-lab-ink-secondary hover:bg-lab-panel'
                   }`}
                 >
                   <div className="min-w-0">
                     <div className="text-xs font-semibold truncate">
                       0{idx + 1}. {d.topic}
                     </div>
-                    <div className="text-[11px] text-slate-500 mt-0.5">
+                    <div className="text-[11px] text-lab-ink-muted mt-0.5">
                       {d.kind === 'numeric' ? 'Exact Calculation' : 'Conceptual Proof'}
                     </div>
                   </div>
-                  {isSolved && <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />}
+                  {isSolved && <CheckCircle2 className="w-4 h-4 text-lab-ok shrink-0" />}
                 </button>
               );
             })}
@@ -279,7 +281,7 @@ export const InterviewDrills: React.FC<InterviewDrillsProps> = ({ onProgressChan
                 setSolvedMap({});
                 setFeedback(null);
               }}
-              className="w-full min-h-[42px] rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-600 flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full min-h-[42px] rounded-lg border border-lab-border hover:bg-lab-panel text-xs font-medium text-lab-ink-secondary flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset Progress</span>
@@ -288,9 +290,9 @@ export const InterviewDrills: React.FC<InterviewDrillsProps> = ({ onProgressChan
         </aside>
 
         {/* Active Drill Stage */}
-        <section className="lg:col-span-8 bg-white border border-slate-200 rounded-xl p-5 sm:p-7 space-y-5">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span className="font-medium text-blue-700">
+        <section className="lg:col-span-8 bg-lab-surface border border-lab-border rounded-xl p-5 sm:p-7 space-y-5">
+          <div className="flex items-center justify-between text-xs text-lab-ink-muted">
+            <span className="font-medium text-lab-accent-ink">
               Question 0{activeIdx + 1} · {activeDrill.topic}
             </span>
             <span className="font-mono">
@@ -298,7 +300,7 @@ export const InterviewDrills: React.FC<InterviewDrillsProps> = ({ onProgressChan
             </span>
           </div>
 
-          <h3 className="text-base sm:text-lg font-semibold text-slate-950 leading-relaxed">
+          <h3 className="text-base sm:text-lg font-semibold text-lab-ink leading-relaxed">
             {activeDrill.prompt}
           </h3>
 
@@ -310,24 +312,24 @@ export const InterviewDrills: React.FC<InterviewDrillsProps> = ({ onProgressChan
               }}
               className="flex flex-col sm:flex-row sm:items-center gap-3"
             >
-              <div className="flex items-center border border-slate-300 rounded-lg overflow-hidden bg-slate-50 focus-within:border-blue-600">
+              <div className="flex items-center border border-lab-border-strong rounded-lg overflow-hidden bg-lab-panel focus-within:border-lab-accent">
                 <input
                   type="number"
                   step="any"
                   value={numericInput}
                   onChange={(e) => setNumericInput(e.target.value)}
                   placeholder="Enter value..."
-                  className="min-h-[46px] px-4 py-2 bg-transparent font-mono text-sm text-slate-900 w-full sm:w-52 focus:outline-none"
+                  className="min-h-[46px] px-4 py-2 bg-transparent font-mono text-sm text-lab-ink w-full sm:w-52 focus:outline-none"
                 />
                 {activeDrill.unit && (
-                  <span className="min-h-[46px] px-3.5 inline-flex items-center bg-slate-100 border-l border-slate-200 font-mono text-xs text-slate-600">
+                  <span className="min-h-[46px] px-3.5 inline-flex items-center bg-lab-track border-l border-lab-border font-mono text-xs text-lab-ink-secondary">
                     {activeDrill.unit}
                   </span>
                 )}
               </div>
               <button
                 type="submit"
-                className="min-h-[46px] px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium cursor-pointer transition-colors"
+                className="min-h-[46px] px-5 py-2.5 rounded-lg bg-lab-accent hover:bg-lab-accent-hover text-[#F2EEE4] text-sm font-medium cursor-pointer transition-colors"
               >
                 Verify Calculation
               </button>
@@ -344,11 +346,11 @@ export const InterviewDrills: React.FC<InterviewDrillsProps> = ({ onProgressChan
                   }}
                   className={`w-full min-h-[52px] text-left p-4 rounded-xl border text-xs sm:text-sm leading-relaxed transition-colors cursor-pointer ${
                     selectedChoice === idx
-                      ? 'bg-blue-50 border-blue-500 text-slate-950 font-medium'
-                      : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                      ? 'bg-lab-accent-soft border-lab-accent text-lab-ink font-medium'
+                      : 'bg-lab-surface border-lab-border text-lab-ink-secondary hover:bg-lab-panel'
                   }`}
                 >
-                  <span className="font-mono text-slate-400 mr-2.5">
+                  <span className="font-mono text-lab-ink-muted mr-2.5">
                     {String.fromCharCode(65 + idx)}.
                   </span>
                   {choice}
@@ -359,7 +361,7 @@ export const InterviewDrills: React.FC<InterviewDrillsProps> = ({ onProgressChan
                   type="button"
                   disabled={selectedChoice === null}
                   onClick={checkAnswer}
-                  className="min-h-[46px] px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white text-sm font-medium cursor-pointer transition-colors"
+                  className="min-h-[46px] px-5 py-2.5 rounded-lg bg-lab-accent hover:bg-lab-accent-hover disabled:opacity-40 text-[#F2EEE4] text-sm font-medium cursor-pointer transition-colors"
                 >
                   Check Answer
                 </button>
@@ -371,24 +373,24 @@ export const InterviewDrills: React.FC<InterviewDrillsProps> = ({ onProgressChan
             <div
               className={`p-4 sm:p-5 rounded-xl border space-y-3 ${
                 feedback === 'correct'
-                  ? 'bg-emerald-50/70 border-emerald-200 text-emerald-950'
-                  : 'bg-red-50/70 border-red-200 text-red-950'
+                  ? 'bg-lab-ok-soft/80 border-lab-ok-border text-lab-ink'
+                  : 'bg-lab-err-soft/80 border-lab-err-border text-lab-ink'
               }`}
             >
               <div className="flex items-center gap-2 text-sm font-semibold">
                 {feedback === 'correct' ? (
                   <>
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span>Correct — Whiteboard Derivation Verified</span>
+                    <CheckCircle2 className="w-4 h-4 text-lab-ok shrink-0" />
+                    <span className="text-lab-ok">Correct — Whiteboard Derivation Verified</span>
                   </>
                 ) : (
                   <>
-                    <XCircle className="w-4 h-4 text-red-600 shrink-0" />
-                    <span>Not quite — review the worked steps below</span>
+                    <XCircle className="w-4 h-4 text-lab-err shrink-0" />
+                    <span className="text-lab-err">Not quite — review the worked steps below</span>
                   </>
                 )}
               </div>
-              <ol className="list-decimal list-inside space-y-1.5 text-xs sm:text-sm font-mono leading-relaxed">
+              <ol className="list-decimal list-inside space-y-1.5 text-xs sm:text-sm font-mono leading-relaxed text-lab-ink-secondary">
                 {activeDrill.derivation.map((step, i) => (
                   <li key={i}>{step}</li>
                 ))}
@@ -397,7 +399,7 @@ export const InterviewDrills: React.FC<InterviewDrillsProps> = ({ onProgressChan
                 <button
                   type="button"
                   onClick={goToNextDrill}
-                  className="min-h-[40px] px-4 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-slate-300 text-slate-800 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                  className="min-h-[40px] px-4 py-1.5 rounded-lg bg-lab-surface border border-lab-border hover:border-lab-border-strong text-lab-ink text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <span>Next Question</span>
                   <ArrowRight className="w-3.5 h-3.5" />

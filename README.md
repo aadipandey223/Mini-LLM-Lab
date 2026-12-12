@@ -1,31 +1,36 @@
-# Mini-LLM Lab — Transformer Architecture & Alignment Pipeline From Scratch
+# Mini-LLM Lab — 15M Pure PyTorch Transformer & Alignment Pipeline
 
-An interactive, mobile-friendly engineering workbench and pure-PyTorch codebase generator for understanding how a compact **15M–50M decoder-only Transformer** is designed, pretrained on Python functions & docstrings, instruction-tuned with **Supervised Fine-Tuning (SFT)**, and aligned using **Direct Preference Optimization (DPO)** — with **zero high-level wrappers** (no HuggingFace `transformers` or `trl`).
+[![Deploy to GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Auto%20Deploy-2A577A?style=flat-square&logo=githubactions&logoColor=white)](./.github/workflows/deploy.yml)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Mini--LLM--Lab-1E6B52?style=flat-square&logo=githubpages&logoColor=white)](#deploy-free-to-github-pages-github-actions)
+[![PyTorch](https://img.shields.io/badge/PyTorch-Pure%20Scratch-EE4C2C?style=flat-square&logo=pytorch&logoColor=white)](./mini_llm_repo)
+[![License: MIT](https://img.shields.io/badge/License-MIT-5E584D?style=flat-square)](./LICENSE)
 
-> **100% Static & Browser-Native:** Runs completely client-side with zero backend servers or API keys required. Ready for free automatic hosting on **GitHub Pages** via the included GitHub Actions workflow.
+An interactive, mobile-friendly engineering workbench (with eye-soothing **Warm Paper** and **Soft Dusk** reading themes) and a standalone **pure PyTorch codebase** (`mini_llm_repo/`) for building a compact **15M–50M decoder-only Transformer** from scratch on Python functions & docstrings—covering **BPE tokenization**, **RoPE**, **Grouped-Query Attention (GQA)**, **KV-cache decoding**, **Supervised Fine-Tuning (SFT)** with `-100` prompt masking, and **Direct Preference Optimization (DPO)** with **zero HuggingFace or TRL wrappers**.
+
+> **100% Static & Browser-Native:** Runs completely client-side with zero backend servers or API keys required. Pre-configured for free automatic hosting on **GitHub Pages** via `.github/workflows/deploy.yml`.
 
 ---
 
 ## System Architecture & Pipeline Diagrams
 
-### 1. End-to-End Mini-LLM & Alignment Pipeline
+### 1. End-to-End 15.74M Mini-LLM & Alignment Pipeline
 
 ```mermaid
 flowchart LR
-    A[("Raw Python Corpus<br/>Functions & Docstrings")] --> B["Step 1: BPE Tokenizer<br/>UTF-8 Bytes → Subword IDs<br/>Vocab: 8,192"]
-    B --> C["Step 2: Decoder Transformer<br/>15M–50M Parameters<br/>RoPE · GQA · SwiGLU · RMSNorm"]
-    C --> D["Step 3A: Pretraining<br/>Next-Token Cross-Entropy<br/>Gradient Accumulation + Cosine LR"]
-    D --> E["Step 3B: SFT Stage<br/>Prompt Loss Masking (-100)<br/>Train strictly on code body"]
-    E --> F["Step 3C: DPO Alignment<br/>Policy π_θ vs Frozen Ref π_ref<br/>No separate Reward Model"]
-    F --> G["Step 4: Fast Inference<br/>KV-Cache Decoding O(T)<br/>GQA 3:1 Memory Savings"]
+    A["Python Corpus<br/>Functions & Docstrings"] --> B["1. BPE Tokenizer<br/>UTF-8 Bytes to Subwords<br/>Vocab: 8,192"]
+    B --> C["2. Decoder Transformer<br/>15.74M Params · 8 Layers<br/>RoPE · GQA 6Q/2KV · SwiGLU"]
+    C --> D["3A. Pretraining<br/>Next-Token Cross-Entropy<br/>Grad Accum + Cosine LR"]
+    D --> E["3B. SFT Stage<br/>Prompt Mask = -100<br/>Train strictly on code"]
+    E --> F["3C. DPO Alignment<br/>Policy vs Frozen Ref<br/>Zero Reward Model"]
+    F --> G["4. Fast Decoding<br/>KV-Cache O(T)<br/>16.0 MB (BF16)"]
 
-    style A fill:#F8FAFC,stroke:#94A3B8,color:#0F172A
-    style B fill:#EFF6FF,stroke:#2563EB,color:#1E3A8A
-    style C fill:#EFF6FF,stroke:#2563EB,color:#1E3A8A
-    style D fill:#F0FDF4,stroke:#059669,color:#064E3B
-    style E fill:#F0FDF4,stroke:#059669,color:#064E3B
-    style F fill:#EFF6FF,stroke:#2563EB,color:#1E3A8A
-    style G fill:#F8FAFC,stroke:#0F172A,color:#0F172A
+    style A fill:#E7E2D6,stroke:#8C8375,color:#23201B
+    style B fill:#D4E0E8,stroke:#2A577A,color:#1A3952
+    style C fill:#D4E0E8,stroke:#2A577A,color:#1A3952
+    style D fill:#D2E3DA,stroke:#1E6B52,color:#144937
+    style E fill:#D2E3DA,stroke:#1E6B52,color:#144937
+    style F fill:#D4E0E8,stroke:#2A577A,color:#1A3952
+    style G fill:#2B2721,stroke:#2B2721,color:#EFEBE0
 ```
 
 ---
@@ -34,30 +39,30 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-    IN(["Hidden State x ∈ ℝ^(B × T × d_model)"]) --> N1["Pre-RMSNorm"]
-    N1 --> QKV["Linear Projections<br/>W_q: n_heads · d_head<br/>W_k, W_v: n_kv_heads · d_head"]
+    IN["Hidden State x<br/>Shape: B x T x 384"] --> N1["Pre-RMSNorm"]
+    N1 --> QKV["Linear Projections<br/>Wq: 6x64 · Wk,Wv: 2x64"]
 
-    QKV --> ROPE["Apply RoPE 2D Rotation<br/>R(m)q and R(n)k<br/>⟨R_m q, R_n k⟩ depends only on (m − n)"]
-    ROPE --> CACHE[("Layer KV-Cache<br/>Append K_t, V_t<br/>Shape: (B, n_kv, T, d_head)")]
-    CACHE --> GQA["Grouped-Query Attention (GQA)<br/>Repeat KV heads (n_heads / n_kv_heads) times<br/>Causal Scaled Dot-Product Attention"]
-    GQA --> WO["Output Projection W_o"]
+    QKV --> ROPE["RoPE 2D Rotation<br/>Rotate Q(m) and K(n)<br/>Relative phase m - n"]
+    ROPE --> CACHE["Layer KV-Cache<br/>Append K_t, V_t<br/>B x 2 x T x 64"]
+    CACHE --> GQA["Grouped-Query Attention<br/>3:1 Head Sharing<br/>Causal Scaled Dot-Product"]
+    GQA --> WO["Output Projection Wo"]
 
     IN --> ADD1(("Residual +"))
     WO --> ADD1
 
     ADD1 --> N2["Pre-RMSNorm"]
-    N2 --> SWI["SwiGLU Feed-Forward Network<br/>W_down( SiLU(W_gate(x)) ⊙ W_up(x) )"]
+    N2 --> SWI["SwiGLU FFN · d_ff=1024<br/>Wdown(SiLU(Wgate(x)) * Wup(x))"]
 
     ADD1 --> ADD2(("Residual +"))
     SWI --> ADD2
-    ADD2 --> OUT(["Next Layer / Tied LM Head Logits"])
+    ADD2 --> OUT["Next Layer / Tied LM Head<br/>Vocab Logits: 8,192"]
 
-    style IN fill:#F8FAFC,stroke:#64748B,color:#0F172A
-    style ROPE fill:#EFF6FF,stroke:#2563EB,color:#1E3A8A
-    style CACHE fill:#ECFDF5,stroke:#059669,color:#064E3B
-    style GQA fill:#EFF6FF,stroke:#2563EB,color:#1E3A8A
-    style SWI fill:#F8FAFC,stroke:#475569,color:#0F172A
-    style OUT fill:#F8FAFC,stroke:#0F172A,color:#0F172A
+    style IN fill:#E7E2D6,stroke:#8C8375,color:#23201B
+    style ROPE fill:#D4E0E8,stroke:#2A577A,color:#1A3952
+    style CACHE fill:#D2E3DA,stroke:#1E6B52,color:#144937
+    style GQA fill:#D4E0E8,stroke:#2A577A,color:#1A3952
+    style SWI fill:#E7E2D6,stroke:#8C8375,color:#23201B
+    style OUT fill:#2B2721,stroke:#2B2721,color:#EFEBE0
 ```
 
 ---
@@ -66,28 +71,28 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-    subgraph GQA_Sharing ["GQA 3:1 Head Sharing (6 Query Heads → 2 KV Heads)"]
+    subgraph GQA_Sharing ["GQA 3:1 Head Sharing · 6 Q to 2 KV"]
         direction TB
-        Q0["Q0"] --> KV0[("Shared K0 / V0")]
+        Q0["Q0"] --> KV0["Shared K0 / V0"]
         Q1["Q1"] --> KV0
         Q2["Q2"] --> KV0
-        Q3["Q3"] --> KV1[("Shared K1 / V1")]
+        Q3["Q3"] --> KV1["Shared K1 / V1"]
         Q4["Q4"] --> KV1
         Q5["Q5"] --> KV1
     end
 
     subgraph KV_Math ["Exact KV-Cache Memory Equation"]
         direction TB
-        EQ["Bytes = 2 × L × n_kv × d_head × T × B × bytes<br/>Default 15M (L=8, n_kv=2, d_head=64, T=512, B=8, BF16)<br/>= 16,777,216 bytes = 16.00 MB (-67% vs MHA)"]
-        FLOPS["Autoregressive Decoding Complexity:<br/>Uncached Prefix Recompute: O(T²)<br/>KV-Cached Incremental Step: O(T)"]
+        EQ["Bytes = 2 x L x n_kv x d_head x T x B x bytes<br/>Default 15M (L=8, n_kv=2, d_head=64, T=512, B=8, BF16)<br/>= 16,777,216 bytes = 16.00 MB (-67% vs MHA)"]
+        FLOPS["Autoregressive Decoding Complexity<br/>Uncached Prefix Recompute: O(T^2)<br/>KV-Cached Incremental Step: O(T)"]
     end
 
     GQA_Sharing --> KV_Math
 
-    style KV0 fill:#0F172A,stroke:#0F172A,color:#FFFFFF
-    style KV1 fill:#0F172A,stroke:#0F172A,color:#FFFFFF
-    style EQ fill:#EFF6FF,stroke:#2563EB,color:#1E3A8A
-    style FLOPS fill:#ECFDF5,stroke:#059669,color:#064E3B
+    style KV0 fill:#2B2721,stroke:#2B2721,color:#EFEBE0
+    style KV1 fill:#2B2721,stroke:#2B2721,color:#EFEBE0
+    style EQ fill:#D4E0E8,stroke:#2A577A,color:#1A3952
+    style FLOPS fill:#D2E3DA,stroke:#1E6B52,color:#144937
 ```
 
 ---
@@ -96,24 +101,25 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    P["Prompt x<br/>(Python Docstring)"] --> YW["Chosen Code y_w<br/>(Clean O(n) Solution)"]
-    P --> YL["Rejected Code y_l<br/>(Buggy / O(n²) Code)"]
+    P["Prompt x<br/>Python Docstring"] --> YW["Chosen Code y_w<br/>Clean O(n) Solution"]
+    P --> YL["Rejected Code y_l<br/>Buggy / Slow Code"]
 
-    YW --> POL["Active Policy π_θ<br/>log π_θ(y_w|x), log π_θ(y_l|x)"]
+    YW --> POL["Active Policy pi_theta<br/>log pi_theta(y_w|x), log pi_theta(y_l|x)"]
     YL --> POL
 
-    YW --> REF["Frozen SFT Reference π_ref<br/>log π_ref(y_w|x), log π_ref(y_l|x)"]
+    YW --> REF["Frozen SFT Reference pi_ref<br/>log pi_ref(y_w|x), log pi_ref(y_l|x)"]
     YL --> REF
 
-    POL --> IMP["Implicit Reward Margin Δr<br/>r(x,y) = β log(π_θ / π_ref) + β log Z(x)<br/>In r(y_w) − r(y_l), intractable Z(x) cancels!"]
+    POL --> IMP["Implicit Reward Margin<br/>r(x,y) = beta log(pi_theta / pi_ref) + beta log Z(x)<br/>In r(y_w) - r(y_l), Z(x) cancels cleanly"]
     REF --> IMP
 
-    IMP --> LOSS["DPO Objective<br/>L_DPO = −log σ(Δr)<br/>Pure Binary Cross-Entropy · Zero PPO"]
+    IMP --> LOSS["DPO Binary Cross-Entropy<br/>L_DPO = -log sigmoid(delta_r)<br/>Zero Reward Model · Zero PPO"]
 
-    style YW fill:#ECFDF5,stroke:#059669,color:#064E3B
-    style YL fill:#FEF2F2,stroke:#DC2626,color:#7F1D1D
-    style IMP fill:#EFF6FF,stroke:#2563EB,color:#1E3A8A
-    style LOSS fill:#0F172A,stroke:#0F172A,color:#FFFFFF
+    style P fill:#E7E2D6,stroke:#8C8375,color:#23201B
+    style YW fill:#D2E3DA,stroke:#1E6B52,color:#144937
+    style YL fill:#EAD6D3,stroke:#A33D34,color:#6E231D
+    style IMP fill:#D4E0E8,stroke:#2A577A,color:#1A3952
+    style LOSS fill:#2B2721,stroke:#2B2721,color:#EFEBE0
 ```
 
 ---
@@ -128,17 +134,38 @@ flowchart LR
 
 ---
 
-## Interactive Workbench Modules
+## Run the Included Pure PyTorch Pipeline Immediately
 
-1. **Guided Overview Home** — Explains the full Mini-LLM pipeline in plain English with live model specs, clickable pipeline map, and progress tracking.
-2. **BPE Tokenizer Lab** — Step-by-step and auto-run Byte-Pair Encoding trainer on editable Python functions with token ID inspection, pair frequency bars, merge rules log, and round-trip inference verification.
-3. **Model Architecture & KV-Cache Lab** — Single-focus visualizers for Grouped-Query Attention routing, RoPE 2D unit-circle relative phase invariance, and animated KV-cache decoding FLOPs (`O(T²)` vs `O(T)`), paired with a slide-over / bottom-sheet hyperparameter tuner.
-4. **Pretraining, SFT & DPO Simulator** — Interactive gradient accumulation & perplexity curve scrubber, SFT `-100` prompt loss masking inspector, and DPO implicit reward / KL regularization (`β`) simulator.
-5. **Pure PyTorch Code Studio & Whiteboard Drills** — Inspect or export all 7 dynamically synced pure PyTorch scripts (`config.py`, `bpe_tokenizer.py`, `model.py`, `train_pretrain.py`, `train_sft.py`, `train_dpo.py`, `generate.py`) and practice 6 ML interview drills with worked derivations.
+This repository ships with the complete default **15.74M** pure PyTorch pipeline pre-generated inside [`mini_llm_repo/`](./mini_llm_repo) (zero HuggingFace or TRL dependencies):
+
+```bash
+cd mini_llm_repo
+pip install torch
+
+# Run the end-to-end training & inference pipeline
+python config.py            # Verify 15.74M model configuration
+python bpe_tokenizer.py     # Train custom Python BPE tokenizer
+python train_pretrain.py    # Pretrain with gradient accumulation + cosine LR
+python train_sft.py         # Supervised fine-tuning with -100 prompt masking
+python train_dpo.py         # Direct Preference Optimization alignment pass
+python generate.py          # KV-cached autoregressive decoding benchmark
+```
+
+> Want custom hyperparameters (30M, 50M, or custom layer/head counts)? Tune them in the live web app and click **Export PyTorch** to download a custom `unpack_mini_llm_repo.py` bundle.
 
 ---
 
-## Quick Start (Local Development)
+## Interactive Workbench Features
+
+1. **Guided Overview Home** — Plain-English onboarding, live interactive Mermaid.js diagrams with zoom & README export, clickable pipeline map, progress tracker, and **Warm Paper / Soft Dusk** theme toggle.
+2. **BPE Tokenizer Lab** — Step-by-step and auto-run Byte-Pair Encoding trainer on editable Python functions with token ID inspection, pair frequency bars, merge rules log, and round-trip inference verification.
+3. **Model Architecture & KV-Cache Lab** — Focused visualizers for Grouped-Query Attention routing, RoPE 2D unit-circle relative phase invariance, and animated KV-cache decoding FLOPs (`O(T²)` vs `O(T)`), paired with a slide-over / bottom-sheet hyperparameter tuner.
+4. **Pretraining, SFT & DPO Simulator** — Interactive gradient accumulation & perplexity curve scrubber, SFT `-100` prompt loss masking inspector, and DPO implicit reward / KL regularization (`β`) simulator.
+5. **Pure PyTorch Code Studio & Whiteboard Drills** — Inspect or export all 7 dynamically synced pure PyTorch scripts + README and practice 6 ML interview drills with worked step-by-step proofs.
+
+---
+
+## Local Web Development
 
 ```bash
 # 1. Install dependencies
@@ -147,46 +174,24 @@ npm install
 # 2. Start local dev server (http://localhost:3000)
 npm run dev
 
-# 3. Type-check and create production build
+# 3. Type-check and build production bundle
 npm run lint
 npm run build
 ```
 
 ---
 
-## Running the Exported Pure PyTorch Pipeline Locally
-
-Click **Export PyTorch** in the top bar (or inside **Code & Drills**) to download `unpack_mini_llm_repo.py`, then run:
-
-```bash
-# Unpack all 7 pure PyTorch files synced to your exact model config
-python unpack_mini_llm_repo.py
-cd mini_llm_repo
-
-# Install PyTorch (CUDA or CPU)
-pip install torch
-
-# Run the end-to-end pipeline
-python bpe_tokenizer.py     # Train custom Python BPE tokenizer
-python train_pretrain.py    # Pretrain with gradient accumulation + cosine LR
-python train_sft.py         # Supervised fine-tuning with -100 prompt masking
-python train_dpo.py         # Direct Preference Optimization alignment pass
-python generate.py          # KV-cached autoregressive decoding benchmark
-```
-
----
-
 ## Deploy Free to GitHub Pages (GitHub Actions)
 
-This repository is pre-configured for automatic deployment via `.github/workflows/deploy.yml`:
+This repository is pre-configured for automatic deployment via [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml):
 
-1. **Push this project to a GitHub repository** on the `main` branch:
+1. **Push this project to your `Mini-LLM-Lab` repository** on the `main` branch:
    ```bash
    git init
    git add .
-   git commit -m "Initial commit: Mini-LLM Lab"
+   git commit -m "Release Mini-LLM Lab with standalone PyTorch pipeline"
    git branch -M main
-   git remote add origin https://github.com/<your-username>/<your-repo>.git
+   git remote add origin https://github.com/<your-username>/Mini-LLM-Lab.git
    git push -u origin main
    ```
 2. On GitHub, open **Settings → Pages**.
@@ -195,7 +200,7 @@ This repository is pre-configured for automatic deployment via `.github/workflow
 Every push to `main` automatically type-checks, builds the static bundle with the correct repository subpath (`VITE_BASE_PATH`), and publishes your live site at:
 
 ```text
-https://<your-username>.github.io/<your-repo>/
+https://<your-username>.github.io/Mini-LLM-Lab/
 ```
 
 ---

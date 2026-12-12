@@ -12,6 +12,6 @@ __pycache__/
 *.py[cod]
 .venv/
 venv/
-mini_llm_repo/
 *.pt
 *.ckpt
+*.bin
